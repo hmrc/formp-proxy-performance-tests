@@ -91,9 +91,19 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
 
   val govTalkGatewayUrl = "https://chris.ws.ibt.hmrc.gov.uk/ChRIS/CISR/Filing/action/CISR"
 
-  val updateIdFeeder  = Array(863, 864, 865, 872)
-  val processIDFeeder = Array(873, 874, 899)
-  val counter         = new AtomicInteger(0)
+  val updateIdFeeder                                 = Array(863, 864, 865, 872)
+  val processIdFeeder                                = Array(873, 874, 899)
+  val updateSubmissionIdFeeder                       = Array(865, 872, 880, 1046)
+  val updateSchemeIdFeeder                           = Array(875, 876, 879, 880)
+  val updateGovTalkIdFeeder: Array[(String, String)] = Array(
+    ("873", "471616255"),
+    ("881", "471617783"),
+    ("886", "471648597"),
+    ("1034", "471668666"),
+    ("1045", "471648604")
+  )
+  val counter                                        = new AtomicInteger(0)
+  private def setIndex(idFeeder: Array[Int])         = counter.getAndIncrement() % idFeeder.length
 
   val getAllMonthlyReturns: HttpRequestBuilder =
     http("GET All monthly returns")
@@ -102,7 +112,7 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .body(
         StringBody(
           """{
-            |  "instanceId": "872"
+            |  "instanceId": "860"
             |}""".stripMargin
         )
       )
@@ -116,7 +126,7 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .body(
         StringBody(
           """{
-            |  "instanceId": "872"
+            |  "instanceId": "861"
             |}""".stripMargin
         )
       )
@@ -130,7 +140,7 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .body(
         StringBody(
           """{
-            |  "instanceId": "872"
+            |  "instanceId": "862"
             |}""".stripMargin
         )
       )
@@ -194,7 +204,7 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .body(
         StringBody(
           """{
-            |  "instanceId": "872"
+            |  "instanceId": "866"
             |}""".stripMargin
         )
       )
@@ -213,22 +223,24 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .post(postUpdateSchemeUrl)
       .headers(commonHeaders)
       .body(
-        StringBody(
+        StringBody { _ =>
+          val n  = setIndex(updateSchemeIdFeeder)
+          val id = updateSchemeIdFeeder(n)
           s"""{
-            |  "schemeId": 10872,
-            |  "instanceId": "872",
-            |  "accountsOfficeReference" : "872PA87654872",
-            |  "taxOfficeNumber" : "872",
-            |  "taxOfficeReference" : "EZ10872",
-            |  "utr" : "$utr",
-            |  "name" : "Test Scheme Name",
-            |  "emailAddress" : "testemail@test.com",
-            |  "displayWelcomePage" : "Y",
-            |  "prePopCount" : 0,
-            |  "prePopSuccessful": "N",
-            |  "version":388
-            |}""".stripMargin
-        )
+             |  "schemeId": 10$id,
+             |  "instanceId": "$id",
+             |  "accountsOfficeReference" : "${id}PA87654$id",
+             |  "taxOfficeNumber" : "$id",
+             |  "taxOfficeReference" : "EZ10$id",
+             |  "utr" : "$utr",
+             |  "name" : "Test Scheme Name",
+             |  "emailAddress" : "testemail@test.com",
+             |  "displayWelcomePage" : "Y",
+             |  "prePopCount" : 0,
+             |  "prePopSuccessful": "N",
+             |  "version":388
+             |}""".stripMargin
+        }
       )
       .asJson
       .check(status.is(200))
@@ -245,16 +257,17 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .post(postUpdateSubmissionUrl)
       .headers(commonHeaders)
       .body(
-        StringBody(
+        StringBody { _ =>
+          val n = setIndex(updateSubmissionIdFeeder)
           s"""{
-             |  "instanceId": "872",
+             |  "instanceId": "${updateSubmissionIdFeeder(n)}",
              |  "taxYear": 2026,
-             |  "taxMonth": 10,
+             |  "taxMonth": 1,
              |  "amendment": "N",
              |  "hmrcMarkGenerated": "Dj5TVJDyRYCn9zta5EdySeY4fyA=",
              |  "submittableStatus": "$selectRandomSubmissionStatus"
              |}""".stripMargin
-        )
+        }
       )
       .asJson
       .check(status.is(204))
@@ -264,12 +277,14 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .post(getGovTalkStatusUrl)
       .headers(commonHeaders)
       .body(
-        StringBody(
-          """{
-             |  "userIdentifier": "872",
-             |  "formResultID": "471618537"
-             |}""".stripMargin
-        )
+        StringBody { _ =>
+          val n                = counter.getAndIncrement() % updateGovTalkIdFeeder.length
+          val (userId, formId) = updateGovTalkIdFeeder(n)
+          s"""{
+            |  "userIdentifier": "$userId",
+            |  "formResultID": "$formId"
+            |}""".stripMargin
+        }
       )
       .asJson
       .check(status.is(200))
@@ -279,15 +294,17 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .post(postUpdateGovTalkCorrelationIdUrl)
       .headers(commonHeaders)
       .body(
-        StringBody(
+        StringBody { _ =>
+          val n                = counter.getAndIncrement() % updateGovTalkIdFeeder.length
+          val (userId, formId) = updateGovTalkIdFeeder(n)
           s"""{
-             |  "userIdentifier": "872",
-             |  "formResultID": "471618537",
+             |  "userIdentifier": "$userId",
+             |  "formResultID": "$formId",
              |  "correlationID": "C742D5DEE7EB4D15B4F7EFD50B890525",
              |  "pollInterval": 5,
              |  "gatewayURL": "$govTalkGatewayUrl"
              |}""".stripMargin
-        )
+        }
       )
       .asJson
       .check(status.is(204))
@@ -297,14 +314,16 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .post(postUpdateGovTalkStatusUrl)
       .headers(commonHeaders)
       .body(
-        StringBody(
-          """{
-             |  "userIdentifier": "872",
-             |  "formResultID": "471618537",
-             |  "endStateDate": "2026-02-03T00:00:00",
-             |  "protocolStatus": "dataRequest"
-             |}""".stripMargin
-        )
+        StringBody { _ =>
+          val n                = counter.getAndIncrement() % updateGovTalkIdFeeder.length
+          val (userId, formId) = updateGovTalkIdFeeder(n)
+          s"""{
+            |  "userIdentifier": "$userId",
+            |  "formResultID": "$formId",
+            |  "endStateDate": "2026-02-03T00:00:00",
+            |  "protocolStatus": "dataRequest"
+            |}""".stripMargin
+        }
       )
       .asJson
       .check(status.is(204))
@@ -314,17 +333,19 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .post(postUpdateGovTalkStatisticsUrl)
       .headers(commonHeaders)
       .body(
-        StringBody(
+        StringBody { _ =>
+          val n                = counter.getAndIncrement() % updateGovTalkIdFeeder.length
+          val (userId, formId) = updateGovTalkIdFeeder(n)
           s"""{
-             |  "userIdentifier": "872",
-             |  "formResultID": "471618537",
+             |  "userIdentifier": "$userId",
+             |  "formResultID": "$formId",
              |  "correlationID": "C742D5DEE7EB4D15B4F7EFD50B890525",
              |  "lastMessageDate": "2026-10-12T14:30:18",
              |  "numPolls": 0,
              |  "pollInterval": 0,
              |  "gatewayURL": "$govTalkGatewayUrl"
              |}""".stripMargin
-        )
+        }
       )
       .asJson
       .check(status.is(204))
@@ -353,9 +374,9 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .headers(commonHeaders)
       .body(
         StringBody { _ =>
-          val n = counter.getAndIncrement()
+          val n = setIndex(processIdFeeder)
           s"""{
-             |  "instanceId": "${processIDFeeder(n % processIDFeeder.length)}",
+             |  "instanceId": "${processIdFeeder(n)}",
              |  "verificationBatchResourceRef": 2,
              |  "acceptedTime": "2026-10-11T13:11:54",
              |  "submissionStatus": "SUBMITTED",
@@ -399,7 +420,7 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .body(
         StringBody(
           """{
-             |  "instanceId": "872"
+             |  "instanceId": "885"
              |}""".stripMargin
         )
       )
@@ -412,9 +433,9 @@ object CisFormpRequests extends ServicesConfiguration with BaseRequests {
       .headers(commonHeaders)
       .body(
         StringBody { _ =>
-          val n = counter.getAndIncrement()
+          val n = setIndex(updateIdFeeder)
           s"""{
-             |  "instanceId": "${updateIdFeeder(n % updateIdFeeder.length)}",
+             |  "instanceId": "${updateIdFeeder(n)}",
              |  "verificationBatchResourceRef": 2,
              |  "hmrcMarkGenerated": null,
              |  "submissionRequestDate": null,

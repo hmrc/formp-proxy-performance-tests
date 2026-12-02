@@ -39,7 +39,7 @@ trait CisFormpAPI extends PerformanceTestRunner with BaseRequests {
     getAuthToken(() => authPayloadCisOrg) ++
       List[ActionBuilder](
         getSchemeEmail,
-        getSchemeInfo("872"),
+        getSchemeInfo("870"),
         postUpdateScheme,
         getBatchPollSubmissions
       )
@@ -47,7 +47,7 @@ trait CisFormpAPI extends PerformanceTestRunner with BaseRequests {
   val cisSubcontractorFormP: List[ActionBuilder] =
     getAuthToken(() => authPayloadCisOrg) ++
       List[ActionBuilder](
-        getSubcontractorList("872")
+        getSubcontractorList("879")
       )
 
   val cisGovTalkFormP: List[ActionBuilder] =
@@ -62,9 +62,9 @@ trait CisFormpAPI extends PerformanceTestRunner with BaseRequests {
   val cisVerificationFormP: List[ActionBuilder] =
     getAuthToken(() => authPayloadCisOrg) ++
       List[ActionBuilder](
-        getNewestVerificationBatch("872"),
-        getCurrentVerificationBatch("872"),
-        getLastVerificationBatch("872"),
+        getNewestVerificationBatch("882"),
+        getCurrentVerificationBatch("883"),
+        getLastVerificationBatch("884"),
         postUpdateSubmissionFromChrisResponse,
         getSubmissionAndVerificationBatchRecord,
         getSubmittedVerifications,
